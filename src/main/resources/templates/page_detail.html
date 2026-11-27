@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Сторінка')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+<div class="card">
+  <h2 th:text="${page.title != null and !page.title.isEmpty() ? page.title : page.url}">Сторінка</h2>
+  <p><a th:href="${page.url}" th:text="${page.url}" target="_blank"></a></p>
+  <p>Глибина <b th:text="${page.depth}"></b> · код відповіді <b th:text="${page.statusCode}"></b> ·
+     розмір <b th:text="${page.sizeBytes}"></b> Б · видалено несемантичних елементів <b th:text="${page.removedElements}"></b> ·
+     завантажено <span th:text="${page.fetchedAt}"></span></p>
+  <p><a th:href="@{/tasks/{id}(id=${page.taskId})}">← до завдання</a> ·
+     <a th:href="@{/pages/{id}/saved(id=${page.id})}" target="_blank">збережений HTML</a></p>
+</div>
+<div class="card"><h3>Метадані</h3>
+<table>
+  <tr><th>Назва</th><th>Значення</th></tr>
+  <tr th:each="m : ${metadata}"><td th:text="${m.name}"></td><td th:text="${m.value}"></td></tr>
+</table></div>
+<div class="card"><h3 th:text="'Посилання (' + ${links.size()} + ')'">Посилання</h3>
+<table>
+  <tr><th>Текст</th><th>Адреса</th><th>Тип</th></tr>
+  <tr th:each="l : ${links}"><td th:text="${l.anchorText}"></td><td th:text="${l.toUrl}"></td>
+      <td th:text="${l.internal ? 'внутрішнє' : 'зовнішнє'}"></td></tr>
+</table></div>
+</main>
+</body>
+</html>

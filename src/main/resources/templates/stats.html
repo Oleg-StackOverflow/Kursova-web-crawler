@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Статистика')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+<div class="stats">
+  <div class="stat">Запитів до проксі<b th:text="${proxy.requests}">0</b></div>
+  <div class="stat">Взято з кешу<b th:text="${proxy.cacheHits}">0</b></div>
+  <div class="stat">Заблоковано robots.txt<b th:text="${proxy.blockedByRobots}">0</b></div>
+  <div class="stat">Реальних завантажень<b th:text="${proxy.realFetches}">0</b></div>
+</div>
+<div class="card" th:if="${!proxy.perHost.isEmpty()}"><h3>Реальні запити по хостах (журнал проксі)</h3>
+<table><tr><th>Хост</th><th>Запитів</th></tr>
+  <tr th:each="e : ${proxy.perHost}"><td th:text="${e.key}"></td><td th:text="${e.value}"></td></tr>
+</table></div>
+<div class="card"><h2>Статистика відвіданих сайтів</h2>
+<table>
+  <tr><th>Домен</th><th>Відвідувань</th><th>Сторінок</th><th>Перше відвідування</th><th>Останнє</th></tr>
+  <tr th:each="s : ${sites}"><td th:text="${s.domain}"></td><td th:text="${s.visitsCount}"></td><td th:text="${s.pagesCount}"></td>
+      <td th:text="${s.firstVisit}"></td><td th:text="${s.lastVisit}"></td></tr>
+</table></div>
+</main>
+</body>
+</html>

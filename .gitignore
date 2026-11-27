@@ -1,0 +1,7 @@
+target/
+data/
+output/
+*.db
+.idea/
+*.iml
+.vscode/

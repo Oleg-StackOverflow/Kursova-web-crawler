@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Завдання ' + ${task.id})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+<div th:replace="~{fragments :: flash}"></div>
+<div class="card">
+  <h2 th:text="'Завдання №' + ${task.id} + ': «' + ${task.searchTerm} + '»'">Завдання</h2>
+  <p>Старт: <b th:text="${task.startUrl}"></b> · глибина <span th:text="${task.maxDepth}"></span> ·
+     статус <span class="badge" th:classappend="${task.status.name()}" th:text="${task.status}"></span></p>
+  <p class="muted" th:text="'HTML-файли збережено в: ' + ${task.outputDir}"></p>
+</div>
+<div class="card"><h3 th:text="'Відвідані сторінки (' + ${pages.size()} + ')'">Сторінки</h3>
+<table>
+  <tr><th>Глибина</th><th>Заголовок</th><th>URL</th><th>Розмір, Б</th><th>Видалено елементів</th><th></th></tr>
+  <tr th:each="p : ${pages}">
+    <td th:text="${p.depth}"></td>
+    <td><a th:href="@{/pages/{id}(id=${p.id})}" th:text="${p.title != null and !p.title.isEmpty() ? p.title : '(без назви)'}"></a></td>
+    <td th:text="${p.url}"></td><td th:text="${p.sizeBytes}"></td><td th:text="${p.removedElements}"></td>
+    <td><a th:href="@{/pages/{id}/saved(id=${p.id})}" target="_blank">HTML</a></td>
+  </tr>
+</table></div>
+<div class="card"><h3 th:text="'Знайдені входження терміну (' + ${matches.size()} + ')'">Входження</h3>
+<table>
+  <tr><th>Сторінка</th><th>Контекст</th></tr>
+  <tr th:each="m : ${matches}"><td class="muted" th:text="${m.pageUrl}"></td><td th:utext="${m.snippetHtml}"></td></tr>
+  <tr th:if="${matches.isEmpty()}"><td colspan="2" class="muted">Термін не знайдено</td></tr>
+</table></div>
+</main>
+</body>
+</html>

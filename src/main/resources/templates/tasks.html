@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Завдання')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+<div th:replace="~{fragments :: flash}"></div>
+<div class="card"><h2>Усі завдання</h2>
+<table>
+  <tr><th>№</th><th>Стартова адреса</th><th>Термін</th><th>Глибина</th><th>Сторінок</th><th>Входжень</th><th>Статус</th><th>Завершено</th><th></th></tr>
+  <tr th:each="r : ${rows}">
+    <td><a th:href="@{/tasks/{id}(id=${r.task.id})}" th:text="${r.task.id}">1</a></td>
+    <td th:text="${r.task.startUrl}"></td><td th:text="${r.task.searchTerm}"></td>
+    <td th:text="${r.task.maxDepth}"></td><td th:text="${r.pages}"></td><td th:text="${r.matches}"></td>
+    <td><span class="badge" th:classappend="${r.task.status.name()}" th:text="${r.task.status}"></span></td>
+    <td th:text="${r.task.finishedAt != null ? r.task.finishedAt : '—'}"></td>
+    <td><form method="post" th:action="@{/tasks/{id}/delete(id=${r.task.id})}"><button class="small" type="submit">Видалити</button></form></td>
+  </tr>
+  <tr th:if="${rows.isEmpty()}"><td colspan="9" class="muted">Завдань ще немає</td></tr>
+</table></div>
+</main>
+</body>
+</html>

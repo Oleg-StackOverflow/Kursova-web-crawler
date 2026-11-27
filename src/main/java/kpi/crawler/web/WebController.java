@@ -1,0 +1,132 @@
+package kpi.crawler.web;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.NoSuchElementException;
+
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import kpi.crawler.model.CrawlTask;
+import kpi.crawler.model.Page;
+import kpi.crawler.repository.UnitOfWork;
+import kpi.crawler.service.CrawlerService;
+import kpi.crawler.service.fetch.PageFetcherProxy;
+
+/** Веб-форми: створення завдання, перелік завдань, результати, сторінка, статистика. */
+@Controller
+public class WebController {
+    private final CrawlerService service;
+    private final UnitOfWork uow;
+    private final PageFetcherProxy fetcherProxy;
+
+    public WebController(CrawlerService service, UnitOfWork uow, PageFetcherProxy fetcherProxy) {
+        this.service = service;
+        this.uow = uow;
+        this.fetcherProxy = fetcherProxy;
+    }
+
+    /** Форма 1: нове завдання на сканування. */
+    @GetMapping("/")
+    public String newTask(Model model) {
+        model.addAttribute("tasks", uow.tasks.latest(10));
+        return "new_task";
+    }
+
+    @PostMapping("/")
+    public String createAndRun(@RequestParam("startUrl") String startUrl,
+                               @RequestParam("searchTerm") String searchTerm,
+                               @RequestParam(value = "maxDepth", defaultValue = "2") int maxDepth,
+                               @RequestParam(value = "maxPages", defaultValue = "20") int maxPages,
+                               Model model, RedirectAttributes flash) {
+        try {
+            CrawlTask task = service.createTask(startUrl, searchTerm, maxDepth, maxPages);
+            task = service.run(task.getId());
+            flash.addFlashAttribute("flashMsg", "Завдання №" + task.getId() + ": " + statusText(task));
+            flash.addFlashAttribute("flashKind", "ok");
+            return "redirect:/tasks/" + task.getId();
+        } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException e) {
+            model.addAttribute("flashMsg", e.getMessage());
+            model.addAttribute("flashKind", "error");
+            model.addAttribute("startUrl", startUrl);
+            model.addAttribute("searchTerm", searchTerm);
+            return newTask(model);
+        }
+    }
+
+    /** Форма 2: перелік завдань. */
+    @GetMapping("/tasks")
+    public String tasks(Model model) {
+        model.addAttribute("rows", service.taskRows());
+        return "tasks";
+    }
+
+    /** Форма 3: результати завдання. */
+    @GetMapping("/tasks/{id}")
+    public String taskDetail(@PathVariable("id") long id, Model model) {
+        CrawlTask task = uow.tasks.getById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("task", task);
+        model.addAttribute("pages", service.pages(id));
+        model.addAttribute("matches", service.matchRows(id));
+        return "task_detail";
+    }
+
+    @PostMapping("/tasks/{id}/delete")
+    public String deleteTask(@PathVariable("id") long id, RedirectAttributes flash) {
+        service.deleteTask(id);
+        flash.addFlashAttribute("flashMsg", "Завдання №" + id + " видалено");
+        flash.addFlashAttribute("flashKind", "ok");
+        return "redirect:/tasks";
+    }
+
+    /** Форма 4: метадані та посилання сторінки. */
+    @GetMapping("/pages/{id}")
+    public String pageDetail(@PathVariable("id") long id, Model model) {
+        Page page = uow.pages.getById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("page", page);
+        model.addAttribute("metadata", uow.metadata.getByPage(id));
+        model.addAttribute("links", uow.links.getByPage(id));
+        return "page_detail";
+    }
+
+    /** Збережений (очищений) HTML-файл сторінки. */
+    @GetMapping("/pages/{id}/saved")
+    public ResponseEntity<Resource> savedPage(@PathVariable("id") long id) {
+        Page page = uow.pages.getById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (page.getSavedPath() == null || !Files.exists(Path.of(page.getSavedPath()))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("text/html;charset=UTF-8"))
+                .body(new FileSystemResource(Path.of(page.getSavedPath())));
+    }
+
+    /** Форма 5: статистика відвіданих сайтів. */
+    @GetMapping("/stats")
+    public String stats(Model model) {
+        model.addAttribute("sites", uow.sites.topVisited(50));
+        model.addAttribute("proxy", fetcherProxy.getStats());
+        return "stats";
+    }
+
+    static String statusText(CrawlTask task) {
+        return switch (task.getStatus()) {
+            case DONE -> "сканування завершено";
+            case PAUSED -> "призупинено, стан збережено у знімок";
+            case FAILED -> "помилка, стан збережено";
+            case RUNNING -> "виконується";
+            case NEW -> "створено";
+        };
+    }
+}
