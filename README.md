@@ -13,6 +13,3 @@ mvn spring-boot:run
 Відкрийте http://localhost:8080. Порт, файл БД і каталог результатів задаються змінними
 середовища `PORT`, `DB_PATH`, `OUTPUT_DIR` (див. `src/main/resources/application.properties`).
 
-Для перевірки сканування можна взяти вбудований демо-сайт: стартова адреса
-`http://localhost:8080/demo/index.html`, термін `патерн`.
-
