@@ -15,10 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 
-/**
- * Підключення до бази даних SQLite, спільне для всіх репозиторіїв.
- * Веб-сервер обслуговує запити в кількох потоках, тому доступ до з'єднання
- * синхронізовано блокуванням.
+/*
+ Підключення до бази даних SQLite, спільне для всіх репозиторіїв.
+ Веб-сервер обслуговує запити в кількох потоках, тому доступ до з'єднання
+ синхронізовано блокуванням.
  */
 public class Database implements AutoCloseable {
     private final Connection connection;
@@ -41,7 +41,7 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** Створити таблиці зі скрипту schema.sql (ресурс у classpath). */
+    // Створити таблиці зі скрипту schema.sql (ресурс у classpath).
     public void initSchema() {
         String script;
         try (InputStream in = Database.class.getResourceAsStream("/schema.sql")) {
@@ -71,7 +71,7 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** INSERT: повертає ідентифікатор доданого рядка. */
+    // INSERT: повертає ідентифікатор доданого рядка.
     public long insert(String sql, Object... params) {
         lock.lock();
         try {
@@ -89,7 +89,7 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** UPDATE / DELETE: повертає кількість змінених рядків. */
+    // UPDATE / DELETE: повертає кількість змінених рядків.
     public int update(String sql, Object... params) {
         lock.lock();
         try (PreparedStatement ps = prepare(sql, params)) {
@@ -101,7 +101,7 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** SELECT: кожен рядок перетворюється на об'єкт за допомогою mapper. */
+    // SELECT: кожен рядок перетворюється на об'єкт за допомогою mapper.
     public <T> List<T> query(String sql, RowMapper<T> mapper, Object... params) {
         lock.lock();
         try (PreparedStatement ps = prepare(sql, params);
@@ -118,7 +118,7 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** SELECT одного числа (COUNT, SUM...). */
+    // SELECT одного числа (COUNT, SUM...).
     public long queryLong(String sql, Object... params) {
         List<Long> rows = query(sql, rs -> rs.getLong(1), params);
         return rows.isEmpty() ? 0L : rows.get(0);

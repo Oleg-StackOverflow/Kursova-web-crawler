@@ -10,7 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
 
-/** Реальне завантаження сторінки по HTTP (java.net.http.HttpClient). */
+// Реальне завантаження сторінки по HTTP (java.net.http.HttpClient).
 public class HttpPageFetcher implements PageFetcher {
     private final HttpClient client;
     private final Duration timeout;

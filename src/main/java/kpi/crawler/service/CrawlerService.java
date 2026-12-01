@@ -1,14 +1,11 @@
 package kpi.crawler.service;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Set;
-import java.util.regex.Pattern;
+import java.util.Optional;
 
 import kpi.crawler.model.CrawlTask;
 import kpi.crawler.model.Link;
@@ -19,6 +16,10 @@ import kpi.crawler.model.TaskStatus;
 import kpi.crawler.model.TermMatch;
 import kpi.crawler.repository.MatchWithUrl;
 import kpi.crawler.repository.UnitOfWork;
+import kpi.crawler.service.filter.LinkFilterChain;
+import kpi.crawler.service.memento.CrawlCaretaker;
+import kpi.crawler.service.memento.CrawlMemento;
+import kpi.crawler.service.memento.CrawlSession;
 import kpi.crawler.service.parse.ParsedLink;
 import kpi.crawler.service.parse.TermHit;
 import kpi.crawler.service.storage.HtmlStorage;
@@ -26,20 +27,18 @@ import kpi.crawler.service.storage.SavedPage;
 import kpi.crawler.util.Html;
 import kpi.crawler.util.Urls;
 
-/** Бізнес-логіка сканування: обхід сайту в ширину з обмеженням глибини та кількості сторінок. */
+// Бізнес-логіка сканування: обхід сайту в ширину з обмеженням глибини та кількості сторінок.
 public class CrawlerService {
-    private static final Pattern BINARY = Pattern.compile(
-            "\\.(pdf|jpe?g|png|gif|svg|webp|zip|rar|7z|exe|mp[34]|avi|docx?|xlsx?|pptx?|css|js)$",
-            Pattern.CASE_INSENSITIVE);
-
     private final UnitOfWork uow;
     private final PageAnalyser analyser;
     private final HtmlStorage storage;
+    private final CrawlCaretaker caretaker;               // зберігає знімки стану
 
     public CrawlerService(UnitOfWork uow, PageAnalyser analyser, HtmlStorage storage) {
         this.uow = uow;
         this.analyser = analyser;
         this.storage = storage;
+        this.caretaker = new CrawlCaretaker(uow.db());
     }
 
     // ---------- варіант використання «Створити завдання» ----------
@@ -54,50 +53,61 @@ public class CrawlerService {
         return uow.tasks.add(new CrawlTask(url, term.trim(), Math.max(0, maxDepth), Math.max(1, maxPages)));
     }
 
-    // ---------- варіант використання «Запустити сканування» ----------
+    // ---------- варіанти використання «Запустити» і «Відновити сканування» ----------
     public CrawlTask run(long taskId) {
+        return run(taskId, 0);
+    }
+
+    /*
+     Сканує не більше batch сторінок за запуск (0 — до кінця).
+     Якщо ліміт вичерпано, стан сесії зберігається у знімок і завдання стає PAUSED;
+     повторний виклик для PAUSED/FAILED завдання відновлює сесію з останнього знімка.
+     */
+    public CrawlTask run(long taskId, int batch) {
         CrawlTask task = getTask(taskId);
-        if (task.getStatus() != TaskStatus.NEW) {
+        CrawlSession session = new CrawlSession(task);
+        if (task.canResume()) {
+            CrawlMemento memento = caretaker.last(task.getId())
+                    .orElseThrow(() -> new NoSuchElementException("Для цього завдання немає збереженого знімка"));
+            session.restore(memento);                         // Originator відновлює свій стан
+        } else if (task.getStatus() != TaskStatus.NEW) {
             throw new IllegalStateException("Завдання вже виконано");
         }
         task.start();
         task.setOutputDir(storage.taskDir(task.getId()).toString());
         uow.tasks.update(task);
 
-        Deque<QueueItem> queue = new ArrayDeque<>();
-        Set<String> visited = new HashSet<>();
-        Set<String> queued = new HashSet<>();
-        List<SavedPage> saved = new ArrayList<>();
-        String startHost = Urls.netloc(task.getStartUrl());
-        queue.add(new QueueItem(task.getStartUrl(), 0));
-        queued.add(task.getStartUrl());
+        LinkFilterChain chain = new LinkFilterChain();       // ланцюжок обробників вирішує, які посилання сканувати
+        chain.setStats(session.getFilterStats());
+        int processed = 0;
         try {
-            while (!queue.isEmpty() && visited.size() < task.getMaxPages()) {
-                QueueItem item = queue.poll();
-                queued.remove(item.url());
-                visited.add(item.url());
+            while (session.hasWork()) {
+                if (batch > 0 && processed >= batch) {        // ліміт запуску вичерпано — пауза
+                    caretaker.push(session.save());
+                    task.pause();
+                    return task;
+                }
+                QueueItem item = session.nextUrl();
+                processed++;
                 PageResult result = analyser.analyse(item.url(), task.getSearchTerm());
                 Page page = persist(task, result, item.depth());
                 if (page == null) {
                     continue;
                 }
-                saved.add(new SavedPage(page.getSavedPath(), page.getTitle(), page.getUrl(), result.matches().size()));
+                session.getSaved().add(new SavedPage(page.getSavedPath(), page.getTitle(), page.getUrl(),
+                        result.matches().size()));
+                session.getContext().setDepth(item.depth());
                 for (ParsedLink link : result.links()) {
-                    String url = link.url();
-                    boolean accept = item.depth() + 1 <= task.getMaxDepth()
-                            && Urls.isHttp(url)
-                            && Urls.netloc(url).equals(startHost)
-                            && !BINARY.matcher(Urls.path(url)).find()
-                            && !visited.contains(url) && !queued.contains(url);
-                    if (accept) {
-                        queue.add(new QueueItem(url, item.depth() + 1));
-                        queued.add(url);
+                    if (chain.accept(link.url(), session.getContext())) {
+                        session.enqueue(link.url(), item.depth() + 1);
                     }
                 }
             }
-            storage.writeIndex(task.getId(), task.getSearchTerm(), saved);
+            storage.writeIndex(task.getId(), task.getSearchTerm(), session.getSaved());
+            caretaker.push(session.save());                   // фінальний знімок (статистика фільтрів)
             task.finish(true);
         } catch (RuntimeException e) {
+            caretaker.push(session.save());                   // контрольна точка для відновлення після збою
             task.finish(false);
             throw e;
         } finally {
@@ -106,7 +116,7 @@ public class CrawlerService {
         return task;
     }
 
-    /** Зберегти результат аналізу сторінки у файл і БД. */
+    // Зберегти результат аналізу сторінки у файл і БД.
     protected Page persist(CrawlTask task, PageResult result, int depth) {
         if (!result.ok()) {
             return null;
@@ -168,6 +178,26 @@ public class CrawlerService {
             rows.add(new MatchRow(m.getPageUrl(), Html.highlight(m.getMatch().getSnippet(), m.getMatch().getTerm())));
         }
         return rows;
+    }
+
+    // Статистика рішень ланцюжка обробників, від найчастішого.
+    public Map<String, Integer> filterStats(long taskId) {
+        Map<String, Integer> sorted = new LinkedHashMap<>();
+        Optional<CrawlMemento> last = caretaker.last(taskId);
+        if (last.isEmpty()) {
+            return sorted;
+        }
+        CrawlSession session = new CrawlSession(getTask(taskId));
+        session.restore(last.get());
+        session.getFilterStats().entrySet().stream()
+                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                .forEach(e -> sorted.put(e.getKey(), e.getValue()));
+        return sorted;
+    }
+
+    // Історія знімків стану завдання.
+    public List<CrawlMemento> snapshots(long taskId) {
+        return caretaker.history(taskId);
     }
 
     public void deleteTask(long taskId) {

@@ -10,7 +10,17 @@
   <p>Старт: <b th:text="${task.startUrl}"></b> · глибина <span th:text="${task.maxDepth}"></span> ·
      статус <span class="badge" th:classappend="${task.status.name()}" th:text="${task.status}"></span></p>
   <p class="muted" th:text="'HTML-файли збережено в: ' + ${task.outputDir}"></p>
+  <form method="post" th:if="${task.canResume()}" th:action="@{/tasks/{id}/resume(id=${task.id})}" style="display:flex;gap:12px;align-items:end">
+    <div><label>Сторінок за запуск (0 — до кінця)</label><input type="number" name="batch" value="0" min="0" style="width:200px"></div>
+    <button type="submit">▶ Продовжити сканування</button>
+  </form>
 </div>
+<div class="card" th:if="${!snapshots.isEmpty()}"><h3 th:text="'Знімки стану сканування (' + ${snapshots.size()} + ')'">Знімки</h3>
+<table>
+  <tr><th>№</th><th>Створено</th><th>Відвідано сторінок</th><th>У черзі</th></tr>
+  <tr th:each="m, it : ${snapshots}"><td th:text="${it.count}"></td><td th:text="${m.createdAt}"></td>
+      <td th:text="${m.pagesDone}"></td><td th:text="${m.queueSize}"></td></tr>
+</table></div>
 <div class="card"><h3 th:text="'Відвідані сторінки (' + ${pages.size()} + ')'">Сторінки</h3>
 <table>
   <tr><th>Глибина</th><th>Заголовок</th><th>URL</th><th>Розмір, Б</th><th>Видалено елементів</th><th></th></tr>
@@ -20,6 +30,11 @@
     <td th:text="${p.url}"></td><td th:text="${p.sizeBytes}"></td><td th:text="${p.removedElements}"></td>
     <td><a th:href="@{/pages/{id}/saved(id=${p.id})}" target="_blank">HTML</a></td>
   </tr>
+</table></div>
+<div class="card" th:if="${!filterStats.isEmpty()}"><h3>Відбір посилань ланцюжком обробників</h3>
+<table>
+  <tr><th>Рішення</th><th>Посилань</th></tr>
+  <tr th:each="e : ${filterStats}"><td th:text="${e.key}"></td><td th:text="${e.value}"></td></tr>
 </table></div>
 <div class="card"><h3 th:text="'Знайдені входження терміну (' + ${matches.size()} + ')'">Входження</h3>
 <table>

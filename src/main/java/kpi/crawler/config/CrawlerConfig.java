@@ -15,7 +15,7 @@ import kpi.crawler.service.parse.PageParser;
 import kpi.crawler.service.parse.TermFinder;
 import kpi.crawler.service.storage.HtmlStorage;
 
-/** Складання об'єктів системи (параметри беруться з application.properties / змінних середовища). */
+// Складання об'єктів системи (параметри беруться з application.properties / змінних середовища).
 @Configuration
 public class CrawlerConfig {
 
@@ -31,7 +31,7 @@ public class CrawlerConfig {
         return new UnitOfWork(db);
     }
 
-    /** Клієнт отримує Proxy, але працює з ним через інтерфейс PageFetcher (лаб. 4). */
+    // Клієнт отримує Proxy, але працює з ним через інтерфейс PageFetcher (лаб. 4).
     @Bean
     public PageFetcherProxy pageFetcher(@Value("${crawler.delay-ms}") long delayMs) {
         return new PageFetcherProxy(new HttpPageFetcher(), delayMs);

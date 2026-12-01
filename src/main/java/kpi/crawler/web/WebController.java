@@ -24,7 +24,8 @@ import kpi.crawler.repository.UnitOfWork;
 import kpi.crawler.service.CrawlerService;
 import kpi.crawler.service.fetch.PageFetcherProxy;
 
-/** Веб-форми: створення завдання, перелік завдань, результати, сторінка, статистика. */
+//Веб-форми: створення завдання, перелік завдань, результати, сторінка, статистика.
+
 @Controller
 public class WebController {
     private final CrawlerService service;
@@ -37,7 +38,7 @@ public class WebController {
         this.fetcherProxy = fetcherProxy;
     }
 
-    /** Форма 1: нове завдання на сканування. */
+    // Форма 1: нове завдання на сканування.
     @GetMapping("/")
     public String newTask(Model model) {
         model.addAttribute("tasks", uow.tasks.latest(10));
@@ -49,10 +50,11 @@ public class WebController {
                                @RequestParam("searchTerm") String searchTerm,
                                @RequestParam(value = "maxDepth", defaultValue = "2") int maxDepth,
                                @RequestParam(value = "maxPages", defaultValue = "20") int maxPages,
+                               @RequestParam(value = "batch", defaultValue = "0") int batch,
                                Model model, RedirectAttributes flash) {
         try {
             CrawlTask task = service.createTask(startUrl, searchTerm, maxDepth, maxPages);
-            task = service.run(task.getId());
+            task = service.run(task.getId(), batch);
             flash.addFlashAttribute("flashMsg", "Завдання №" + task.getId() + ": " + statusText(task));
             flash.addFlashAttribute("flashKind", "ok");
             return "redirect:/tasks/" + task.getId();
@@ -65,21 +67,39 @@ public class WebController {
         }
     }
 
-    /** Форма 2: перелік завдань. */
+    // Форма 2: перелік завдань.
     @GetMapping("/tasks")
     public String tasks(Model model) {
         model.addAttribute("rows", service.taskRows());
         return "tasks";
     }
 
-    /** Форма 3: результати завдання. */
+    // Форма 3: результати завдання.
     @GetMapping("/tasks/{id}")
     public String taskDetail(@PathVariable("id") long id, Model model) {
         CrawlTask task = uow.tasks.getById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("task", task);
         model.addAttribute("pages", service.pages(id));
         model.addAttribute("matches", service.matchRows(id));
+        model.addAttribute("filterStats", service.filterStats(id));
+        model.addAttribute("snapshots", service.snapshots(id));
         return "task_detail";
+    }
+
+    // Відновлення призупиненого завдання з останнього знімка (шаблон Memento)
+    @PostMapping("/tasks/{id}/resume")
+    public String resumeTask(@PathVariable("id") long id,
+                             @RequestParam(value = "batch", defaultValue = "0") int batch,
+                             RedirectAttributes flash) {
+        try {
+            CrawlTask task = service.run(id, batch);
+            flash.addFlashAttribute("flashMsg", "Завдання №" + task.getId() + ": " + statusText(task));
+            flash.addFlashAttribute("flashKind", "ok");
+        } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException e) {
+            flash.addFlashAttribute("flashMsg", e.getMessage());
+            flash.addFlashAttribute("flashKind", "error");
+        }
+        return "redirect:/tasks/" + id;
     }
 
     @PostMapping("/tasks/{id}/delete")
@@ -90,7 +110,7 @@ public class WebController {
         return "redirect:/tasks";
     }
 
-    /** Форма 4: метадані та посилання сторінки. */
+    // Форма 4: метадані та посилання сторінки
     @GetMapping("/pages/{id}")
     public String pageDetail(@PathVariable("id") long id, Model model) {
         Page page = uow.pages.getById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -100,7 +120,7 @@ public class WebController {
         return "page_detail";
     }
 
-    /** Збережений (очищений) HTML-файл сторінки. */
+    // Збережений (очищений) HTML-файл сторінки
     @GetMapping("/pages/{id}/saved")
     public ResponseEntity<Resource> savedPage(@PathVariable("id") long id) {
         Page page = uow.pages.getById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -112,7 +132,7 @@ public class WebController {
                 .body(new FileSystemResource(Path.of(page.getSavedPath())));
     }
 
-    /** Форма 5: статистика відвіданих сайтів. */
+    // Форма 5: статистика відвіданих сайтів.
     @GetMapping("/stats")
     public String stats(Model model) {
         model.addAttribute("sites", uow.sites.topVisited(50));

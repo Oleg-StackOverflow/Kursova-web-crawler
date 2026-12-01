@@ -1,6 +1,6 @@
 package kpi.crawler.model;
 
-/** Посилання, знайдене на сторінці. */
+// Посилання, знайдене на сторінці.
 public class Link {
     private Long id;
     private long fromPageId;

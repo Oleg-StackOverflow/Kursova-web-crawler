@@ -1,6 +1,6 @@
 package kpi.crawler.model;
 
-/** Знайдене входження шуканого терміну з контекстом (фрагментом тексту). */
+// Знайдене входження шуканого терміну з контекстом (фрагментом тексту).
 public class TermMatch {
     private Long id;
     private long pageId;

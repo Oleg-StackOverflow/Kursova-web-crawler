@@ -2,7 +2,7 @@ package kpi.crawler.repository;
 
 import kpi.crawler.db.Database;
 
-/** Точка доступу до всіх репозиторіїв поверх одного з'єднання з БД. */
+// Точка доступу до всіх репозиторіїв поверх одного з'єднання з БД.
 public class UnitOfWork {
     private final Database db;
     public final SiteRepository sites;

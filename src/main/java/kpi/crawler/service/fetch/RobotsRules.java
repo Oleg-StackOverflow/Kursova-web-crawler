@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Правила файлу robots.txt для нашого User-Agent (або для «*»). */
+// Правила файлу robots.txt для нашого User-Agent (або для «*»).
 public class RobotsRules {
     private record Rule(String prefix, boolean allow) {
     }
@@ -20,7 +20,7 @@ public class RobotsRules {
         this.rules = rules;
     }
 
-    /** robots.txt відсутній — дозволено все. */
+    // robots.txt відсутній — дозволено все.
     public static RobotsRules allowAll() {
         return new RobotsRules(List.of());
     }
@@ -66,7 +66,7 @@ public class RobotsRules {
         return forAll == null ? allowAll() : new RobotsRules(forAll.rules);
     }
 
-    /** Найдовше збіжне правило визначає результат; за замовчуванням — дозволено. */
+    // Найдовше збіжне правило визначає результат; за замовчуванням — дозволено.
     public boolean allowed(String pathAndQuery) {
         Rule best = null;
         for (Rule r : rules) {

@@ -1,6 +1,6 @@
 package kpi.crawler.model;
 
-/** Сайт (домен), який відвідував сканер; зберігає статистику відвідувань. */
+// Сайт (домен), який відвідував сканер; зберігає статистику відвідувань.
 public class Site {
     private Long id;
     private String domain;
@@ -18,7 +18,7 @@ public class Site {
         this.baseUrl = baseUrl;
     }
 
-    /** Зареєструвати відвідування сайту. */
+    // Зареєструвати відвідування сайту.
     public void registerVisit(int pages) {
         visitsCount++;
         pagesCount += pages;

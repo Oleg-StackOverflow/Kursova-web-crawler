@@ -1,6 +1,6 @@
 package kpi.crawler.model;
 
-/** Завдання на сканування: стартова адреса, шуканий термін, обмеження. */
+// Завдання на сканування: стартова адреса, шуканий термін, обмеження.
 public class CrawlTask {
     private Long id;
     private String startUrl;
@@ -30,7 +30,7 @@ public class CrawlTask {
         status = TaskStatus.PAUSED;
     }
 
-    /** Чи можна продовжити сканування (після паузи або збою). */
+    // Чи можна продовжити сканування (після паузи або збою).
     public boolean canResume() {
         return status == TaskStatus.PAUSED || status == TaskStatus.FAILED;
     }

@@ -10,15 +10,15 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.Node;
 
-/** Видаляє рекламу, JavaScript, стилі, коментарі та інші несемантичні вузли сторінки. */
+// Видаляє рекламу, JavaScript, стилі, коментарі та інші несемантичні вузли сторінки.
 public class ContentCleaner {
-    /** Теги, що не несуть змісту сторінки. */
+    // Теги, що не несуть змісту сторінки.
     static final String NON_SEMANTIC = "script, noscript, style, iframe, object, embed, svg, form";
-    /** Класи та id рекламних блоків, банерів, трекерів. */
+    // Класи та id рекламних блоків, банерів, трекерів.
     static final Pattern AD_PATTERN = Pattern.compile(
             "(^|[-_ ])(ad|ads|advert|banner|promo|sponsor|popup|cookie)([-_ ]|$)", Pattern.CASE_INSENSITIVE);
 
-    /** Очищує документ на місці; повертає кількість видалених елементів. */
+    // Очищує документ на місці; повертає кількість видалених елементів.
     public int clean(Document doc) {
         int removed = 0;
         for (Element el : doc.select(NON_SEMANTIC)) {

@@ -6,9 +6,9 @@ import java.util.Map;
 import kpi.crawler.service.parse.ParsedLink;
 import kpi.crawler.service.parse.TermHit;
 
-/**
- * Результат аналізу однієї сторінки. Не залежить від БД, тому його можна
- * передати між вузлами (серіалізується в JSON).
+/*
+ Результат аналізу однієї сторінки. Не залежить від БД, тому його можна
+ передати між вузлами (серіалізується в JSON).
  */
 public record PageResult(String url, boolean ok, int statusCode, String title, int sizeBytes, int removed,
                          String cleanHtml, List<ParsedLink> links, Map<String, String> metadata,

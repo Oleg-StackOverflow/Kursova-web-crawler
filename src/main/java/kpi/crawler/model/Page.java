@@ -1,6 +1,6 @@
 package kpi.crawler.model;
 
-/** Відвідана сторінка після очищення від несемантичних елементів. */
+// Відвідана сторінка після очищення від несемантичних елементів.
 public class Page {
     private Long id;
     private long taskId;

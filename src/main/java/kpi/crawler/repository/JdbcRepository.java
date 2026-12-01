@@ -9,9 +9,9 @@ import java.util.stream.Collectors;
 
 import kpi.crawler.db.Database;
 
-/**
- * Узагальнена реалізація репозиторію для SQLite: відображає сутність на таблицю.
- * Нащадки задають лише назву таблиці, колонки та перетворення рядок ↔ об'єкт.
+/*
+ Узагальнена реалізація репозиторію для SQLite: відображає сутність на таблицю.
+ Нащадки задають лише назву таблиці, колонки та перетворення рядок ↔ об'єкт.
  */
 public abstract class JdbcRepository<T> implements Repository<T> {
     protected final Database db;
@@ -22,7 +22,7 @@ public abstract class JdbcRepository<T> implements Repository<T> {
 
     protected abstract String table();
 
-    /** Колонки таблиці без id, у порядку, який повертає values(). */
+    // Колонки таблиці без id, у порядку, який повертає values().
     protected abstract List<String> columns();
 
     protected abstract Object[] values(T entity);
@@ -68,7 +68,7 @@ public abstract class JdbcRepository<T> implements Repository<T> {
         db.update("DELETE FROM " + table() + " WHERE id = ?", id);
     }
 
-    /** Пошук за значенням однієї колонки. */
+    // Пошук за значенням однієї колонки.
     protected List<T> findBy(String column, Object value) {
         return db.query("SELECT * FROM " + table() + " WHERE " + column + " = ? ORDER BY id",
                 this::map, value);

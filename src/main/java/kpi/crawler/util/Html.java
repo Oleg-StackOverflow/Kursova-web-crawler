@@ -3,7 +3,7 @@ package kpi.crawler.util;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Екранування тексту для вставки в HTML. */
+// Екранування тексту для вставки в HTML
 public final class Html {
     private Html() {
     }
@@ -26,7 +26,7 @@ public final class Html {
         return b.toString();
     }
 
-    /** Екранований фрагмент тексту з виділеним (mark) терміном. */
+    // Екранований фрагмент тексту з виділеним (mark) терміном.
     public static String highlight(String snippet, String term) {
         String escaped = escape(snippet);
         if (term == null || term.isBlank()) {

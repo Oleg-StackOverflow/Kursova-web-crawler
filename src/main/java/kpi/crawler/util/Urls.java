@@ -3,7 +3,7 @@ package kpi.crawler.util;
 import java.net.URI;
 import java.net.URISyntaxException;
 
-/** Розбір адрес URL без винятків: некоректна адреса дає порожні частини. */
+// Розбір адрес URL без винятків: некоректна адреса дає порожні частини.
 public final class Urls {
     private Urls() {
     }
@@ -21,7 +21,7 @@ public final class Urls {
         return u == null || u.getScheme() == null ? "" : u.getScheme().toLowerCase();
     }
 
-    /** Хост разом з портом, напр. 127.0.0.1:8080 (аналог netloc). */
+    // Хост разом з портом, напр. 127.0.0.1:8080 (аналог netloc)
     public static String netloc(String url) {
         URI u = parse(url);
         return u == null || u.getRawAuthority() == null ? "" : u.getRawAuthority().toLowerCase();
@@ -42,7 +42,7 @@ public final class Urls {
         return (s.equals("http") || s.equals("https")) && !netloc(url).isEmpty();
     }
 
-    /** Адреса без фрагмента (#...). */
+    // Адреса без фрагмента (#...).
     public static String withoutFragment(String url) {
         int i = url.indexOf('#');
         return i >= 0 ? url.substring(0, i) : url;

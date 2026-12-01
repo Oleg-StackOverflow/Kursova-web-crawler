@@ -61,6 +61,15 @@ CREATE TABLE IF NOT EXISTS term_matches (
     position  INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS crawl_snapshots (          -- знімки стану (шаблон Memento)
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id     INTEGER NOT NULL REFERENCES crawl_tasks(id) ON DELETE CASCADE,
+    pages_done  INTEGER NOT NULL,
+    queue_size  INTEGER NOT NULL,
+    created_at  TEXT    NOT NULL,
+    state       TEXT    NOT NULL                       -- серіалізований стан CrawlSession (JSON)
+);
+
 CREATE INDEX IF NOT EXISTS ix_pages_task   ON pages(task_id);
 CREATE INDEX IF NOT EXISTS ix_matches_page ON term_matches(page_id);
 CREATE INDEX IF NOT EXISTS ix_links_page   ON links(from_page_id);

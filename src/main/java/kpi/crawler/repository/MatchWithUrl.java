@@ -2,7 +2,7 @@ package kpi.crawler.repository;
 
 import kpi.crawler.model.TermMatch;
 
-/** Входження терміну разом з адресою сторінки, де його знайдено. */
+// Входження терміну разом з адресою сторінки, де його знайдено.
 public class MatchWithUrl {
     private final TermMatch match;
     private final String pageUrl;

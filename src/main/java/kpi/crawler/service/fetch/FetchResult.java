@@ -1,6 +1,6 @@
 package kpi.crawler.service.fetch;
 
-/** Результат завантаження сторінки. */
+// Результат завантаження сторінки.
 public record FetchResult(String url, int statusCode, String html, String contentType,
                           boolean fromCache, String error) {
 

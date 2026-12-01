@@ -3,7 +3,7 @@ package kpi.crawler.service.fetch;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Статистика роботи проксі (для форми «Статистика»). */
+// Статистика роботи проксі (для форми «Статистика»).
 public class ProxyStats {
     private int requests;
     private int cacheHits;

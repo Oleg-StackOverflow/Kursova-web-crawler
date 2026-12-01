@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Шукає всі входження терміну в тексті сторінки (без урахування регістру) з контекстом. */
+// Шукає всі входження терміну в тексті сторінки (без урахування регістру) з контекстом.
 public class TermFinder {
     private final int context;
 

@@ -14,7 +14,7 @@ import org.jsoup.nodes.Element;
 
 import kpi.crawler.util.Urls;
 
-/** Розпізнає структуру сторінки: заголовок, метадані, посилання, текст. */
+// Розпізнає структуру сторінки: заголовок, метадані, посилання, текст.
 public class PageParser {
     private final ContentCleaner cleaner;
 

@@ -14,7 +14,7 @@ import kpi.crawler.service.parse.TermHit;
 import kpi.crawler.util.Html;
 import kpi.crawler.util.Urls;
 
-/** Зберігає знайдені дані як набір HTML-файлів: output/task_N/домен/хеш.html + index.html. */
+// Зберігає знайдені дані як набір HTML-файлів: output/task_N/домен/хеш.html + index.html.
 public class HtmlStorage {
     private final Path root;
 

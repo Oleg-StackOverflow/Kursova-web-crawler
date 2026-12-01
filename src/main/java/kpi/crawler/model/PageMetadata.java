@@ -1,6 +1,6 @@
 package kpi.crawler.model;
 
-/** Метадані сторінки (description, keywords, мова, кількість посилань...). */
+// Метадані сторінки (description, keywords, мова, кількість посилань...).
 public class PageMetadata {
     private Long id;
     private long pageId;

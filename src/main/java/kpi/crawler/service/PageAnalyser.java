@@ -8,7 +8,7 @@ import kpi.crawler.service.parse.PageParser;
 import kpi.crawler.service.parse.ParsedPage;
 import kpi.crawler.service.parse.TermFinder;
 
-/** Аналіз однієї сторінки: завантаження, розбір, очищення, пошук терміну. */
+// Аналіз однієї сторінки: завантаження, розбір, очищення, пошук терміну.
 public class PageAnalyser {
     private final PageFetcher fetcher;
     private final PageParser parser;

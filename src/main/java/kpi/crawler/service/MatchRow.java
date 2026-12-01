@@ -1,6 +1,6 @@
 package kpi.crawler.service;
 
-/** Рядок таблиці входжень для веб-форми: сторінка і фрагмент із виділеним терміном. */
+// Рядок таблиці входжень для веб-форми: сторінка і фрагмент із виділеним терміном.
 public class MatchRow {
     private final String pageUrl;
     private final String snippetHtml;

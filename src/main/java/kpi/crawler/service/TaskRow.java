@@ -2,7 +2,7 @@ package kpi.crawler.service;
 
 import kpi.crawler.model.CrawlTask;
 
-/** Рядок переліку завдань: завдання, кількість сторінок і входжень. */
+// Рядок переліку завдань: завдання, кількість сторінок і входжень.
 public class TaskRow {
     private final CrawlTask task;
     private final long pages;
