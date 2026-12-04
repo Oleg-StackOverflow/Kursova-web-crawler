@@ -10,6 +10,9 @@
   <p>Старт: <b th:text="${task.startUrl}"></b> · глибина <span th:text="${task.maxDepth}"></span> ·
      статус <span class="badge" th:classappend="${task.status.name()}" th:text="${task.status}"></span></p>
   <p class="muted" th:text="'HTML-файли збережено в: ' + ${task.outputDir}"></p>
+  <p>Експорт звіту: <a th:href="@{/tasks/{id}/export/html(id=${task.id})}">HTML</a> ·
+     <a th:href="@{/tasks/{id}/export/csv(id=${task.id})}">CSV</a> ·
+     <a th:href="@{/tasks/{id}/export/json(id=${task.id})}">JSON</a></p>
   <form method="post" th:if="${task.canResume()}" th:action="@{/tasks/{id}/resume(id=${task.id})}" style="display:flex;gap:12px;align-items:end">
     <div><label>Сторінок за запуск (0 — до кінця)</label><input type="number" name="batch" value="0" min="0" style="width:200px"></div>
     <button type="submit">▶ Продовжити сканування</button>

@@ -4,8 +4,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.NoSuchElementException;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,20 +24,24 @@ import kpi.crawler.model.CrawlTask;
 import kpi.crawler.model.Page;
 import kpi.crawler.repository.UnitOfWork;
 import kpi.crawler.service.CrawlerService;
+import kpi.crawler.service.export.Exporters;
+import kpi.crawler.service.export.ReportExporter;
 import kpi.crawler.service.fetch.PageFetcherProxy;
 
-//Веб-форми: створення завдання, перелік завдань, результати, сторінка, статистика.
-
+// Веб-форми: створення завдання, перелік завдань, результати, сторінка, статистика.
 @Controller
 public class WebController {
     private final CrawlerService service;
     private final UnitOfWork uow;
     private final PageFetcherProxy fetcherProxy;
+    private final String outputDir;
 
-    public WebController(CrawlerService service, UnitOfWork uow, PageFetcherProxy fetcherProxy) {
+    public WebController(CrawlerService service, UnitOfWork uow, PageFetcherProxy fetcherProxy,
+                         @Value("${crawler.output-dir}") String outputDir) {
         this.service = service;
         this.uow = uow;
         this.fetcherProxy = fetcherProxy;
+        this.outputDir = outputDir;
     }
 
     // Форма 1: нове завдання на сканування.
@@ -100,6 +106,23 @@ public class WebController {
             flash.addFlashAttribute("flashKind", "error");
         }
         return "redirect:/tasks/" + id;
+    }
+
+    // Експорт результатів у HTML / CSV / JSON (шаблон Template Method).
+    @GetMapping("/tasks/{id}/export/{fmt}")
+    public ResponseEntity<Resource> export(@PathVariable("id") long id, @PathVariable("fmt") String fmt) {
+        ReportExporter exporter = Exporters.forFormat(fmt, uow, outputDir)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Path path;
+        try {
+            path = exporter.export(id);
+        } catch (NoSuchElementException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(exporter.mimeType() + ";charset=UTF-8"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"task_" + id + "." + fmt + "\"")
+                .body(new FileSystemResource(path));
     }
 
     @PostMapping("/tasks/{id}/delete")
