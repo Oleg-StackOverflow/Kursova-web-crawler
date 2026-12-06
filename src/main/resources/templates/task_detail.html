@@ -24,6 +24,18 @@
   <tr th:each="m, it : ${snapshots}"><td th:text="${it.count}"></td><td th:text="${m.createdAt}"></td>
       <td th:text="${m.pagesDone}"></td><td th:text="${m.queueSize}"></td></tr>
 </table></div>
+<div class="card" th:if="${siteMap.pageCount() > 0}"><h3>Карта сайту</h3>
+<table>
+  <tr><th>Розділ / сторінка</th><th>Сторінок</th><th th:text="'Входжень «' + ${task.searchTerm} + '»'">Входжень</th><th>Обсяг, КБ</th></tr>
+  <tr th:each="r : ${siteMapRows}" th:style="${r.node.isComposite()} ? 'background:#f6f8fb' : ''">
+    <td th:style="'padding-left:' + (${r.level} * 22 + 8) + 'px'">
+      <th:block th:if="${r.node.isComposite()}">📁 <b th:text="${r.node.name} + (${r.level} > 0 ? '/' : '')"></b></th:block>
+      <th:block th:unless="${r.node.isComposite()}">📄 <a th:href="@{/pages/{id}(id=${r.page.id})}" th:text="${r.node.name}"></a>
+        <span class="muted" th:text="${r.page.title}"></span></th:block>
+    </td>
+    <td th:text="${r.node.pageCount()}"></td><td th:text="${r.node.matchCount()}"></td><td th:text="${r.sizeKb}"></td>
+  </tr>
+</table></div>
 <div class="card"><h3 th:text="'Відвідані сторінки (' + ${pages.size()} + ')'">Сторінки</h3>
 <table>
   <tr><th>Глибина</th><th>Заголовок</th><th>URL</th><th>Розмір, Б</th><th>Видалено елементів</th><th></th></tr>

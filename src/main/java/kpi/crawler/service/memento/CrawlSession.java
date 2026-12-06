@@ -20,8 +20,6 @@ import kpi.crawler.service.storage.SavedPage;
 import kpi.crawler.util.Urls;
 
 /*
- Лабораторна робота №6 — шаблон «Memento» (Знімок).
- 
  CrawlSession   — Originator: поточний стан обходу (черга, відвідані адреси, збережені
                   сторінки, статистика фільтрів); створює знімок і відновлюється з нього;
  CrawlMemento   — Memento: незмінний знімок стану;

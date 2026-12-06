@@ -27,6 +27,7 @@ import kpi.crawler.service.CrawlerService;
 import kpi.crawler.service.export.Exporters;
 import kpi.crawler.service.export.ReportExporter;
 import kpi.crawler.service.fetch.PageFetcherProxy;
+import kpi.crawler.service.sitemap.SectionNode;
 
 // Веб-форми: створення завдання, перелік завдань, результати, сторінка, статистика.
 @Controller
@@ -89,6 +90,9 @@ public class WebController {
         model.addAttribute("matches", service.matchRows(id));
         model.addAttribute("filterStats", service.filterStats(id));
         model.addAttribute("snapshots", service.snapshots(id));
+        SectionNode siteMap = service.siteMap(id);
+        model.addAttribute("siteMap", siteMap);
+        model.addAttribute("siteMapRows", siteMap.walk());
         return "task_detail";
     }
 

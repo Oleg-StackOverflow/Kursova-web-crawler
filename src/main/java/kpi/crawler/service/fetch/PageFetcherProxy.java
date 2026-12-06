@@ -8,8 +8,6 @@ import java.util.logging.Logger;
 import kpi.crawler.util.Urls;
 
 /*
- Лабораторна робота №4 — шаблон «Proxy» (Замісник).
- 
  PageFetcher      — Subject: спільний інтерфейс для клієнта (CrawlerService);
  HttpPageFetcher  — RealSubject: реальне завантаження сторінки по HTTP;
  PageFetcherProxy — Proxy: контролює доступ до реального об'єкта, не змінюючи інтерфейсу:

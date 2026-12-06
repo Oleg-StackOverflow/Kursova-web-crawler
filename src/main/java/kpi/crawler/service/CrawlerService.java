@@ -1,6 +1,7 @@
 package kpi.crawler.service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,8 @@ import kpi.crawler.service.memento.CrawlMemento;
 import kpi.crawler.service.memento.CrawlSession;
 import kpi.crawler.service.parse.ParsedLink;
 import kpi.crawler.service.parse.TermHit;
+import kpi.crawler.service.sitemap.SectionNode;
+import kpi.crawler.service.sitemap.SiteMapBuilder;
 import kpi.crawler.service.storage.HtmlStorage;
 import kpi.crawler.service.storage.SavedPage;
 import kpi.crawler.util.Html;
@@ -193,6 +196,16 @@ public class CrawlerService {
                 .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
                 .forEach(e -> sorted.put(e.getKey(), e.getValue()));
         return sorted;
+    }
+
+    // Дерево розділів і сторінок завдання (шаблон Composite).
+    public SectionNode siteMap(long taskId) {
+        CrawlTask task = getTask(taskId);
+        Map<Long, Integer> counts = new HashMap<>();
+        for (MatchWithUrl m : uow.matches.getByTask(taskId)) {
+            counts.merge(m.getMatch().getPageId(), 1, Integer::sum);
+        }
+        return new SiteMapBuilder().build(Urls.netloc(task.getStartUrl()), uow.pages.getByTask(taskId), counts);
     }
 
     // Історія знімків стану завдання.
