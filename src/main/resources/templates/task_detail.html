@@ -38,11 +38,12 @@
 </table></div>
 <div class="card"><h3 th:text="'Відвідані сторінки (' + ${pages.size()} + ')'">Сторінки</h3>
 <table>
-  <tr><th>Глибина</th><th>Заголовок</th><th>URL</th><th>Розмір, Б</th><th>Видалено елементів</th><th></th></tr>
+  <tr><th>Глибина</th><th>Заголовок</th><th>URL</th><th>Розмір, Б</th><th>Видалено елементів</th><th>Вузол</th><th></th></tr>
   <tr th:each="p : ${pages}">
     <td th:text="${p.depth}"></td>
     <td><a th:href="@{/pages/{id}(id=${p.id})}" th:text="${p.title != null and !p.title.isEmpty() ? p.title : '(без назви)'}"></a></td>
     <td th:text="${p.url}"></td><td th:text="${p.sizeBytes}"></td><td th:text="${p.removedElements}"></td>
+    <td><span class="badge" th:text="${p.node}"></span></td>
     <td><a th:href="@{/pages/{id}/saved(id=${p.id})}" target="_blank">HTML</a></td>
   </tr>
 </table></div>

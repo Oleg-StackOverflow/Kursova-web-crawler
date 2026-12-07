@@ -26,7 +26,8 @@ mark{background:#ffe48a} .muted{color:#6c7a8a;font-size:12px}
 </head>
 <body>
 <header th:fragment="header"><b>Web Crawler</b>
-<a th:href="@{/}">Нове завдання</a> <a th:href="@{/tasks}">Завдання</a> <a th:href="@{/stats}">Статистика</a>
+<a th:href="@{/}">Нове завдання</a> <a th:href="@{/tasks}">Завдання</a> <a th:href="@{/stats}">Статистика</a> <a th:href="@{/network}">P2P-мережа</a>
+<span style="margin-left:auto;font-size:12px;color:#cfe0f5" th:text="'вузол ' + ${nodeId}">вузол</span>
 </header>
 <div th:fragment="flash" th:if="${flashMsg}" th:class="'flash ' + ${flashKind}" th:text="${flashMsg}">повідомлення</div>
 </body>

@@ -70,6 +70,14 @@ CREATE TABLE IF NOT EXISTS crawl_snapshots (          -- знімки стану
     state       TEXT    NOT NULL                       -- серіалізований стан CrawlSession (JSON)
 );
 
+CREATE TABLE IF NOT EXISTS peers (                    -- відомі вузли P2P-мережі
+    node_id     TEXT    PRIMARY KEY,
+    address     TEXT    NOT NULL,
+    alive       INTEGER NOT NULL DEFAULT 1,
+    last_seen   TEXT,
+    pages_done  INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS ix_pages_task   ON pages(task_id);
 CREATE INDEX IF NOT EXISTS ix_matches_page ON term_matches(page_id);
 CREATE INDEX IF NOT EXISTS ix_links_page   ON links(from_page_id);

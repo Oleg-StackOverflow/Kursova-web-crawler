@@ -16,6 +16,10 @@
     <div><label>Максимум сторінок</label><input type="number" name="maxPages" value="20" min="1" max="500"></div>
     <div><label>Сторінок за один запуск (0 — без пауз)</label><input type="number" name="batch" value="0" min="0" max="500"></div>
   </div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:12px">
+    <input type="checkbox" name="distributed" value="true" style="width:auto">
+    <span th:text="'Розподілене сканування в P2P-мережі (живих пірів: ' + ${alivePeers} + ')'">Розподілене сканування</span>
+  </label>
   <button type="submit">Запустити сканування</button>
 </form>
 <p class="muted">Для перевірки можна сканувати вбудований демо-сайт: http://localhost:8080/demo/index.html</p>

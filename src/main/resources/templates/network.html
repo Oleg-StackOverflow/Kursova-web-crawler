@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('P2P-мережа')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+<div th:replace="~{fragments :: flash}"></div>
+<div class="stats">
+  <div class="stat">Цей вузол<b th:text="${node.nodeId}">node</b><span class="muted" th:text="${node.address}"></span></div>
+  <div class="stat">Відомих пірів<b th:text="${peers.size()}">0</b></div>
+  <div class="stat">Живих пірів<b th:text="${alivePeers}">0</b></div>
+</div>
+<div class="card"><h2>Приєднатися до мережі</h2>
+<form method="post" th:action="@{/network}" class="row" style="align-items:end">
+  <div><label>Адреса будь-якого вузла мережі</label><input name="seed" placeholder="http://127.0.0.1:8081" required></div>
+  <div style="flex:0"><button type="submit">Приєднатися</button></div>
+</form>
+<form method="post" th:action="@{/network}"><input type="hidden" name="action" value="refresh">
+  <button type="submit" style="background:#5b6b80">Перевірити пірів</button></form>
+</div>
+<div class="card"><h2>Піри</h2>
+<table>
+  <tr><th>Вузол</th><th>Адреса</th><th>Стан</th><th>Остання відповідь</th><th>Сторінок проаналізовано для нас</th></tr>
+  <tr th:each="p : ${peers}">
+    <td th:text="${p.nodeId}"></td><td th:text="${p.address}"></td>
+    <td><span class="badge" th:classappend="${p.alive} ? 'DONE' : 'FAILED'" th:text="${p.alive} ? 'у мережі' : 'недоступний'"></span></td>
+    <td th:text="${p.lastSeen}"></td><td th:text="${p.pagesDone}"></td>
+  </tr>
+  <tr th:if="${peers.isEmpty()}"><td colspan="5" class="muted">Вузол ще не має пірів</td></tr>
+</table></div>
+</main>
+</body>
+</html>

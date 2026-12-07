@@ -15,6 +15,8 @@ import kpi.crawler.model.PageMetadata;
 import kpi.crawler.model.Site;
 import kpi.crawler.model.TaskStatus;
 import kpi.crawler.model.TermMatch;
+import kpi.crawler.p2p.LocalDispatcher;
+import kpi.crawler.p2p.WorkDispatcher;
 import kpi.crawler.repository.MatchWithUrl;
 import kpi.crawler.repository.UnitOfWork;
 import kpi.crawler.service.filter.LinkFilterChain;
@@ -36,12 +38,20 @@ public class CrawlerService {
     private final PageAnalyser analyser;
     private final HtmlStorage storage;
     private final CrawlCaretaker caretaker;               // зберігає знімки стану
+    private final WorkDispatcher localDispatcher;
+    private WorkDispatcher p2pDispatcher;
 
     public CrawlerService(UnitOfWork uow, PageAnalyser analyser, HtmlStorage storage) {
         this.uow = uow;
         this.analyser = analyser;
         this.storage = storage;
         this.caretaker = new CrawlCaretaker(uow.db());
+        this.localDispatcher = new LocalDispatcher(analyser);
+    }
+
+    // Задається, якщо вузол працює в P2P-мережі.
+    public void setP2pDispatcher(WorkDispatcher p2pDispatcher) {
+        this.p2pDispatcher = p2pDispatcher;
     }
 
     // ---------- варіант використання «Створити завдання» ----------
@@ -67,6 +77,11 @@ public class CrawlerService {
      повторний виклик для PAUSED/FAILED завдання відновлює сесію з останнього знімка.
      */
     public CrawlTask run(long taskId, int batch) {
+        return run(taskId, batch, false);
+    }
+
+    // distributed = true — сторінки аналізують усі живі вузли P2P-мережі (лаб. 9).
+    public CrawlTask run(long taskId, int batch, boolean distributed) {
         CrawlTask task = getTask(taskId);
         CrawlSession session = new CrawlSession(task);
         if (task.canResume()) {
@@ -82,6 +97,7 @@ public class CrawlerService {
 
         LinkFilterChain chain = new LinkFilterChain();       // ланцюжок обробників вирішує, які посилання сканувати
         chain.setStats(session.getFilterStats());
+        WorkDispatcher dispatcher = distributed && p2pDispatcher != null ? p2pDispatcher : localDispatcher;
         int processed = 0;
         try {
             while (session.hasWork()) {
@@ -90,19 +106,34 @@ public class CrawlerService {
                     task.pause();
                     return task;
                 }
-                QueueItem item = session.nextUrl();
-                processed++;
-                PageResult result = analyser.analyse(item.url(), task.getSearchTerm());
-                Page page = persist(task, result, item.depth());
-                if (page == null) {
-                    continue;
+                int limit = dispatcher.capacity();            // пакет адрес для одного кроку
+                if (batch > 0) {
+                    limit = Math.min(limit, batch - processed);
                 }
-                session.getSaved().add(new SavedPage(page.getSavedPath(), page.getTitle(), page.getUrl(),
-                        result.matches().size()));
-                session.getContext().setDepth(item.depth());
-                for (ParsedLink link : result.links()) {
-                    if (chain.accept(link.url(), session.getContext())) {
-                        session.enqueue(link.url(), item.depth() + 1);
+                List<QueueItem> chunk = new ArrayList<>();
+                while (session.hasWork() && chunk.size() < limit) {
+                    chunk.add(session.nextUrl());
+                }
+                processed += chunk.size();
+                Map<String, Integer> depthOf = new HashMap<>();
+                List<String> urls = new ArrayList<>();
+                for (QueueItem item : chunk) {
+                    depthOf.put(item.url(), item.depth());
+                    urls.add(item.url());
+                }
+                for (PageResult result : dispatcher.analyse(urls, task.getSearchTerm())) {
+                    int depth = depthOf.getOrDefault(result.url(), 0);
+                    Page page = persist(task, result, depth);
+                    if (page == null) {
+                        continue;
+                    }
+                    session.getSaved().add(new SavedPage(page.getSavedPath(), page.getTitle(), page.getUrl(),
+                            result.matches().size()));
+                    session.getContext().setDepth(depth);
+                    for (ParsedLink link : result.links()) {
+                        if (chain.accept(link.url(), session.getContext())) {
+                            session.enqueue(link.url(), depth + 1);
+                        }
                     }
                 }
             }

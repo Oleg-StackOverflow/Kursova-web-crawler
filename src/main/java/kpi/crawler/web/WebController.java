@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -22,6 +23,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import kpi.crawler.model.CrawlTask;
 import kpi.crawler.model.Page;
+import kpi.crawler.p2p.P2PNode;
 import kpi.crawler.repository.UnitOfWork;
 import kpi.crawler.service.CrawlerService;
 import kpi.crawler.service.export.Exporters;
@@ -36,19 +38,28 @@ public class WebController {
     private final UnitOfWork uow;
     private final PageFetcherProxy fetcherProxy;
     private final String outputDir;
+    private final P2PNode node;
 
     public WebController(CrawlerService service, UnitOfWork uow, PageFetcherProxy fetcherProxy,
-                         @Value("${crawler.output-dir}") String outputDir) {
+                         @Value("${crawler.output-dir}") String outputDir, P2PNode node) {
         this.service = service;
         this.uow = uow;
         this.fetcherProxy = fetcherProxy;
         this.outputDir = outputDir;
+        this.node = node;
     }
 
     // Форма 1: нове завдання на сканування.
+    // Ідентифікатор вузла в шапці кожної сторінки.
+    @ModelAttribute("nodeId")
+    public String nodeId() {
+        return node.getNodeId();
+    }
+
     @GetMapping("/")
     public String newTask(Model model) {
         model.addAttribute("tasks", uow.tasks.latest(10));
+        model.addAttribute("alivePeers", node.getRegistry().alive().size());
         return "new_task";
     }
 
@@ -58,10 +69,11 @@ public class WebController {
                                @RequestParam(value = "maxDepth", defaultValue = "2") int maxDepth,
                                @RequestParam(value = "maxPages", defaultValue = "20") int maxPages,
                                @RequestParam(value = "batch", defaultValue = "0") int batch,
+                               @RequestParam(value = "distributed", defaultValue = "false") boolean distributed,
                                Model model, RedirectAttributes flash) {
         try {
             CrawlTask task = service.createTask(startUrl, searchTerm, maxDepth, maxPages);
-            task = service.run(task.getId(), batch);
+            task = service.run(task.getId(), batch, distributed);
             flash.addFlashAttribute("flashMsg", "Завдання №" + task.getId() + ": " + statusText(task));
             flash.addFlashAttribute("flashKind", "ok");
             return "redirect:/tasks/" + task.getId();
@@ -165,6 +177,30 @@ public class WebController {
         model.addAttribute("sites", uow.sites.topVisited(50));
         model.addAttribute("proxy", fetcherProxy.getStats());
         return "stats";
+    }
+
+    // Форма 6: стан вузла P2P-мережі, приєднання до інших вузлів.
+    @GetMapping("/network")
+    public String network(Model model) {
+        model.addAttribute("node", node);
+        model.addAttribute("peers", node.getRegistry().all());
+        model.addAttribute("alivePeers", node.getRegistry().alive().size());
+        return "network";
+    }
+
+    @PostMapping("/network")
+    public String networkAction(@RequestParam(value = "action", defaultValue = "join") String action,
+                                @RequestParam(value = "seed", required = false) String seed,
+                                RedirectAttributes flash) {
+        if ("refresh".equals(action)) {
+            node.refresh();
+            flash.addFlashAttribute("flashMsg", "Стан пірів оновлено");
+        } else if (seed != null && !seed.isBlank()) {
+            int alive = node.join(seed).size();
+            flash.addFlashAttribute("flashMsg", "Приєднано до мережі, живих пірів: " + alive);
+        }
+        flash.addFlashAttribute("flashKind", "ok");
+        return "redirect:/network";
     }
 
     static String statusText(CrawlTask task) {
