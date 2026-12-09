@@ -49,6 +49,7 @@
     </dependencies>
 
     <build>
+        <finalName>web-crawler</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

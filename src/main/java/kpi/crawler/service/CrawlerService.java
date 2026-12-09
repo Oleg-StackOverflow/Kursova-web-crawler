@@ -35,7 +35,6 @@ import kpi.crawler.util.Urls;
 // Бізнес-логіка сканування: обхід сайту в ширину з обмеженням глибини та кількості сторінок.
 public class CrawlerService {
     private final UnitOfWork uow;
-    private final PageAnalyser analyser;
     private final HtmlStorage storage;
     private final CrawlCaretaker caretaker;               // зберігає знімки стану
     private final WorkDispatcher localDispatcher;
@@ -43,7 +42,6 @@ public class CrawlerService {
 
     public CrawlerService(UnitOfWork uow, PageAnalyser analyser, HtmlStorage storage) {
         this.uow = uow;
-        this.analyser = analyser;
         this.storage = storage;
         this.caretaker = new CrawlCaretaker(uow.db());
         this.localDispatcher = new LocalDispatcher(analyser);
